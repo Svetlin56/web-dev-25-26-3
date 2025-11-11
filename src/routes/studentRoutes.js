@@ -73,4 +73,83 @@ router.get("/:id", async (req, res) => {
   }
 });
 
+
+router.put("/:id", async (req, res) => {
+  try {
+    const studentRepo = AppDataSource.getRepository("Student");
+    const universityRepo = AppDataSource.getRepository("University");
+
+    const studentId = parseInt(req.params.id);
+    const {
+      facultyNumber,
+      firstName,
+      middleName,
+      lastName,
+      universityId
+    } = req.body;
+
+
+    const student = await studentRepo.findOne({
+      where: { id: studentId },
+      relations: ["university"],
+    });
+
+    if (!student) {
+      return res.status(404).json({ error: "Student not found" });
+    }
+
+    if (universityId !== undefined) {
+      const university = await universityRepo.findOne({
+        where: { id: parseInt(universityId) },
+      });
+
+      if (!university) {
+        return res.status(404).json({ error: "University not found" });
+      }
+
+      student.university = university;
+    }
+
+    if (facultyNumber !== undefined) student.facultyNumber = facultyNumber;
+    if (firstName !== undefined) student.firstName = firstName;
+    if (middleName !== undefined) student.middleName = middleName;
+    if (lastName !== undefined) student.lastName = lastName;
+
+    await studentRepo.save(student);
+
+    const updatedStudent = await studentRepo.findOne({
+      where: { id: studentId },
+      relations: ["university"],
+    });
+
+    res.status(200).json(updatedStudent);
+  } catch (err) {
+    console.error("Error updating student:", err);
+    res.status(500).json({ error: "Server error", details: err.message });
+  }
+});
+
+
+router.delete("/:id", async (req, res) => {
+  try {
+    const studentRepo = AppDataSource.getRepository("Student");
+    const studentId = parseInt(req.params.id);
+
+    const student = await studentRepo.findOne({
+      where: { id: studentId },
+    });
+
+    if (!student) {
+      return res.status(404).json({ error: "Student not found" });
+    }
+
+    await studentRepo.remove(student);
+
+    res.status(204).send();
+  } catch (error) {
+    console.error("Error deleting student:", error);
+    res.status(500).json({ error: "Server error", details: error.message });
+  }
+});
+
 module.exports = router;
